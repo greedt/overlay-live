@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Gabung Overlay</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  [hidden] { display: none !important; }
+
+  /* Tampilan overlay */
+  #overlay { width: 100%; overflow: hidden; }
+  .slot { position: relative; width: 100%; overflow: hidden; }
+  .slot iframe { position: absolute; top: 0; left: 0; border: 0; background: transparent; transform-origin: 0 0; }
+
+  /* Halaman pengaturan */
+  body.setup { background: #14171f; color: #f2f3f5; font: 16px/1.5 system-ui, sans-serif; }
+  #setup { max-width: 520px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #b4bac6; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input { width: 100%; min-height: 48px; padding: 10px 12px; font: inherit; color: inherit; background: #20242f; border: 1px solid #596274; border-radius: 8px; }
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  .row label { font-size: 14px; }
+  button { width: 100%; min-height: 48px; margin-top: 20px; font: inherit; font-weight: 700; border: 0; border-radius: 8px; background: #ffb347; color: #1d1300; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #8ec5ff; outline-offset: 2px; }
+  #msg { color: #ffb4a8; margin: 12px 0 0; }
+  #preview { margin-top: 8px; border: 1px dashed #596274; background: #3b4252; }
+</style>
+</head>
+<body>
+<div id="overlay" hidden></div>
+
+<main id="setup" hidden>
+  <h1>Gabung overlay</h1>
+  <p>Tempel dua link. Subathon tampil di atas, milestone di bawah. Lebar kanvas lebih kecil membuat isi tampak lebih besar.</p>
+  <form id="form" novalidate>
+    <label for="a">Link subathon</label>
+    <input id="a" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+    <label for="b">Link milestone</label>
+    <input id="b" type="url" inputmode="url" autocomplete="off" placeholder="https://">
+    <div class="row">
+      <div><label for="ha">Tinggi atas (px)</label><input id="ha" type="number" min="40" max="2000" value="170"></div>
+      <div><label for="hb">Tinggi bawah (px)</label><input id="hb" type="number" min="40" max="2000" value="130"></div>
+      <div><label for="w">Lebar kanvas (px)</label><input id="w" type="number" min="200" max="3000" value="600"></div>
+    </div>
+    <button type="submit">Gabungkan</button>
+    <p id="msg" role="alert"></p>
+  </form>
+  <section id="result" hidden>
+    <label for="out">Link gabungan</label>
+    <input id="out" readonly>
+    <button id="copy" type="button">Salin link</button>
+    <label>Pratinjau</label>
+    <div id="preview"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Link bawaan: langsung tampil saat halaman dibuka dari hosting.
+  var DEF = {
+    a: 'https://overlay.sociabuzz.com/overlay/timer/9877908625',
+    b: 'https://overlay.sociabuzz.com/overlay/milestone/style1/9877908625'
+  };
+
+  function cleanUrl(s) {
+    try {
+      var u = new URL(String(s || '').trim());
+      return u.protocol === 'https:' ? u.href : null;
+    } catch (e) { return null; }
+  }
+  function num(v, min, max, def) {
+    var n = parseInt(v, 10);
+    return isNaN(n) ? def : Math.min(max, Math.max(min, n));
+  }
+  function read(p) {
+    return {
+      a: cleanUrl(p.get('a')), b: cleanUrl(p.get('b')),
+      ha: num(p.get('ha'), 40, 2000, 170), hb: num(p.get('hb'), 40, 2000, 130),
+      w: num(p.get('w'), 200, 3000, 600)
+    };
+  }
+  // Isi digambar pada lebar kanvas tetap, lalu diskalakan ke lebar layar.
+  function draw(box, c) {
+    box.textContent = '';
+    // Huruf timer SociaBuzz mengikuti tinggi bingkai, jadi bingkainya dibuat
+    // 2,7 kali lebih tinggi lalu ruang kosong atas dan bawahnya dipotong.
+    [[c.a, c.ha, 'Subathon', 2.7], [c.b, c.hb, 'Milestone', 1]].forEach(function (x) {
+      var s = document.createElement('div'), f = document.createElement('iframe');
+      s.className = 'slot';
+      f.title = x[2];
+      f.allow = 'autoplay';
+      f.style.width = c.w + 'px';
+      f.style.height = (x[1] * x[3]) + 'px';
+      f.src = x[0];
+      s.appendChild(f);
+      box.appendChild(s);
+    });
+    function fit() {
+      var k = box.clientWidth / c.w;
+      [c.ha, c.hb].forEach(function (h, i) {
+        box.children[i].style.height = (h * k) + 'px';
+        var f = box.children[i].firstChild;
+        f.style.transform = 'scale(' + k + ')';
+        f.style.top = (-(parseFloat(f.style.height) - h) / 2 * k) + 'px';
+      });
+    }
+    fit();
+    window.onresize = fit;
+  }
+  function start() {
+    // Link disimpan setelah tanda #, jadi tidak terkirim ke server hosting.
+    // Dibuka dari file di HP, atau dengan #atur: tampilkan pengaturan dan pratinjau.
+    var h = location.hash.slice(1), c = read(new URLSearchParams(h || DEF));
+    var ready = !!(c.a && c.b) && !(location.protocol === 'file:' && !h);
+    document.body.className = ready ? '' : 'setup';
+    $('overlay').hidden = !ready;
+    $('setup').hidden = ready;
+    if (ready) { draw($('overlay'), c); return; }
+    $('a').value = DEF.a; $('b').value = DEF.b;
+    $('form').requestSubmit();
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = new URLSearchParams();
+    ['a', 'b', 'ha', 'hb', 'w'].forEach(function (k) { p.set(k, $(k).value.trim()); });
+    var c = read(p);
+    $('msg').textContent = '';
+    $('result').hidden = true;
+    if (!c.a || !c.b) {
+      $('msg').textContent = (!c.a ? 'Link subathon' : 'Link milestone') + ' belum benar. Link harus diawali https://';
+      return;
+    }
+    $('out').value = location.href.split('#')[0] + '#' + new URLSearchParams(c).toString();
+    $('result').hidden = false;
+    draw($('preview'), c);
+    if (location.protocol === 'file:') {
+      $('msg').textContent = 'Ini baru tes di HP-mu. Unggah file ini ke hosting dulu supaya linknya bisa dipakai di aplikasi live.';
+    }
+  });
+  $('copy').addEventListener('click', function () {
+    var b = $('copy');
+    function done() { b.textContent = 'Tersalin'; setTimeout(function () { b.textContent = 'Salin link'; }, 1500); }
+    function old() { $('out').select(); if (document.execCommand('copy')) done(); }
+    if (navigator.clipboard) navigator.clipboard.writeText($('out').value).then(done, old); else old();
+  });
+  window.addEventListener('hashchange', start);
+  start();
+})();
+</script>
+</body>
+</html>
