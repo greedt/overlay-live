@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay alert, subathon, milestone</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  .slot { position: relative; width: 100%; overflow: hidden; }
+  .slot iframe { position: absolute; left: 0; border: 0; background: transparent; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  // Isi digambar pada lebar 600 px, lalu diskalakan ke lebar layar.
+  var W = 600;
+  // h = tinggi yang terlihat, f = tinggi bingkai. Huruf timer mengikuti tinggi
+  // bingkai, jadi bingkainya lebih tinggi dan ruang kosongnya dipotong.
+  var items = [
+    { n: 'Alert', h: 400, f: 400, u: 'https://sociabuzz.com/pro/tribe/alert1/v3/9877908625?colorName=%23ffd966&alphaName=1&colorNote=%23ffff00&alphaNote=1&colorFrom=%23eeeeee&alphaFrom=1&gifActive=1&maxDuration=15&font=Open%2BSans%3A800' },
+    { n: 'Subathon', h: 170, f: 459, u: 'https://overlay.sociabuzz.com/overlay/timer/9877908625' },
+    { n: 'Milestone', h: 130, f: 130, u: 'https://overlay.sociabuzz.com/overlay/milestone/style1/9877908625' }
+  ];
+  items.forEach(function (x) {
+    x.s = document.createElement('div');
+    x.s.className = 'slot';
+    x.e = document.createElement('iframe');
+    x.e.title = x.n;
+    x.e.allow = 'autoplay';
+    x.e.setAttribute('scrolling', 'no');
+    x.e.style.width = W + 'px';
+    x.e.style.height = x.f + 'px';
+    x.e.src = x.u;
+    x.s.appendChild(x.e);
+    document.body.appendChild(x.s);
+  });
+  function fit() {
+    var k = document.documentElement.clientWidth / W;
+    items.forEach(function (x) {
+      x.s.style.height = x.h * k + 'px';
+      x.e.style.top = -(x.f - x.h) / 2 * k + 'px';
+      x.e.style.transform = 'scale(' + k + ')';
+    });
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>
