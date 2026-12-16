@@ -36,10 +36,14 @@
     document.body.appendChild(x.s);
   });
   function fit() {
-    var k = document.documentElement.clientWidth / W;
+    // Pilih skala terkecil supaya ketiga overlay muat di lebar dan tinggi layar.
+    var H = items.reduce(function (t, x) { return t + x.h; }, 0);
+    var w = window.innerWidth, k = w / W;
+    if (window.innerHeight > 0) k = Math.min(k, window.innerHeight / H);
     items.forEach(function (x) {
       x.s.style.height = x.h * k + 'px';
       x.e.style.top = -(x.f - x.h) / 2 * k + 'px';
+      x.e.style.left = (w - W * k) / 2 + 'px';
       x.e.style.transform = 'scale(' + k + ')';
     });
   }
